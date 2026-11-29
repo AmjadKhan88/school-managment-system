@@ -458,6 +458,7 @@ expensesRouter.post(
       select: {
         salaryPayment: { select: { receiptNo: true } },
         staffLoanPayout: { select: { loanNo: true } },
+        stockPurchase: { select: { purchaseNo: true } },
       },
     });
     if (system?.salaryPayment)
@@ -467,6 +468,11 @@ expensesRouter.post(
     if (system?.staffLoanPayout)
       throw ApiError.conflict(
         `This expense is the payout of ${system.staffLoanPayout.loanNo}. Cancel it under Advance Salary or Loan and Deductions instead.`,
+      );
+
+    if (system?.stockPurchase)
+      throw ApiError.conflict(
+        `This expense is the payment of stock purchase ${system.stockPurchase.purchaseNo}. Cancel the purchase under Inventory, Stock Purchases instead.`,
       );
 
     await prisma.expense.update({

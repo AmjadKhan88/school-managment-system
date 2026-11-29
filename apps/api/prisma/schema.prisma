@@ -1033,6 +1033,7 @@ model Expense {
   attachments     ExpenseAttachment[]
   salaryPayment   SalaryPayment?
   staffLoanPayout StaffLoan?
+  stockPurchase   StockPurchase?
 
   @@index([expenseDate])
   @@index([status])
@@ -1474,6 +1475,7 @@ model Employee {
   libraryIssues     LibraryIssue[]
   libraryFines      LibraryFine[]
   messageLogs       MessageLog[]
+  stockIssues       StockIssue[]
 
   @@index([status])
   @@index([isTeacher])
@@ -2433,4 +2435,185 @@ model TransportAttendance {
   @@unique([date, trip, studentId])
   @@index([routeId, date])
   @@map("transport_attendance")
+}
+
+// ---------------- PHASE 6E: inventory ----------------
+
+enum StockTxType {
+  OPENING
+  PURCHASE
+  PURCHASE_CANCEL
+  ISSUE
+  RETURN
+  ADJUSTMENT
+}
+
+enum PurchaseStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum RecipientType {
+  STAFF
+  DEPARTMENT
+  CLASS
+  OTHER
+}
+
+model InventoryCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items InventoryItem[]
+
+  @@map("inventory_categories")
+}
+
+// Never deleted: deactivate instead. currentStock changes only together with a StockTransaction.
+model InventoryItem {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  categoryId   String
+  unit         String   @default("pcs")
+  minStock     Int      @default(0)
+  currentStock Int      @default(0)
+  lastUnitCost Decimal? @db.Decimal(14, 2)
+  location     String?
+  description  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  category      InventoryCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  transactions  StockTransaction[]
+  purchaseLines StockPurchaseLine[]
+  issueLines    StockIssueLine[]
+
+  @@index([categoryId])
+  @@index([name])
+  @@map("inventory_items")
+}
+
+model Supplier {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  contactPerson String?
+  phone         String?
+  email         String?
+  address       String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  purchases StockPurchase[]
+
+  @@map("suppliers")
+}
+
+// A purchase adds stock when it is saved. Cancelled, never deleted. expenseId links the expense it was paid from.
+model StockPurchase {
+  id           String         @id @default(cuid())
+  purchaseNo   String         @unique
+  supplierId   String?
+  purchaseDate DateTime       @db.Date
+  invoiceNo    String?
+  notes        String?
+  totalAmount  Decimal        @db.Decimal(14, 2)
+  status       PurchaseStatus @default(ACTIVE)
+  expenseId    String?        @unique
+  cancelledAt  DateTime?
+  cancelReason String?
+  createdById  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  supplier     Supplier?           @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  expense      Expense?            @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  lines        StockPurchaseLine[]
+  transactions StockTransaction[]
+
+  @@index([purchaseDate])
+  @@index([supplierId])
+  @@map("stock_purchases")
+}
+
+model StockPurchaseLine {
+  id         String  @id @default(cuid())
+  purchaseId String
+  itemId     String
+  quantity   Int
+  unitCost   Decimal @db.Decimal(14, 2)
+  lineTotal  Decimal @db.Decimal(14, 2)
+
+  purchase StockPurchase @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  item     InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseId])
+  @@index([itemId])
+  @@map("stock_purchase_lines")
+}
+
+model StockIssue {
+  id            String        @id @default(cuid())
+  issueNo       String        @unique
+  recipientType RecipientType
+  recipientName String
+  employeeId    String?
+  issueDate     DateTime      @db.Date
+  purpose       String?
+  issuedById    String?
+  createdAt     DateTime      @default(now())
+
+  employee     Employee?          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  lines        StockIssueLine[]
+  transactions StockTransaction[]
+
+  @@index([issueDate])
+  @@map("stock_issues")
+}
+
+model StockIssueLine {
+  id          String @id @default(cuid())
+  issueId     String
+  itemId      String
+  quantity    Int
+  returnedQty Int    @default(0)
+
+  issue StockIssue    @relation(fields: [issueId], references: [id], onDelete: Restrict)
+  item  InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+
+  @@index([issueId])
+  @@index([itemId])
+  @@map("stock_issue_lines")
+}
+
+// The stock ledger. quantity is signed (+ in, - out). balanceAfter is the item's stock right after.
+model StockTransaction {
+  id           String      @id @default(cuid())
+  itemId       String
+  type         StockTxType
+  quantity     Int
+  balanceAfter Int
+  unitCost     Decimal?    @db.Decimal(14, 2)
+  date         DateTime    @db.Date
+  refNo        String?
+  purchaseId   String?
+  issueId      String?
+  reason       String?
+  note         String?
+  createdById  String?
+  createdAt    DateTime    @default(now())
+
+  item     InventoryItem  @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  purchase StockPurchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  issue    StockIssue?    @relation(fields: [issueId], references: [id], onDelete: Restrict)
+
+  @@index([itemId, createdAt])
+  @@index([type, date])
+  @@map("stock_transactions")
 }

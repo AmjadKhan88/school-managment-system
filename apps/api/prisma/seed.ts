@@ -265,6 +265,24 @@ async function seedGradingScale() {
       create: { name, body },
     });
   }
+
+  // 2i. Starter inventory categories (editable in the app)
+  for (const [i, name] of [
+    "Stationery",
+    "Cleaning supplies",
+    "Sports equipment",
+    "Laboratory",
+    "Furniture",
+    "Electronics",
+    "Uniforms",
+    "First aid",
+  ].entries()) {
+    await prisma.inventoryCategory.upsert({
+      where: { name },
+      update: {},
+      create: { name, sortOrder: i + 1 },
+    });
+  }
 }
 
 main()

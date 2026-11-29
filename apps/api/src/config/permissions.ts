@@ -123,6 +123,7 @@ export const DEFAULT_ROLES: {
       expenses: ALL,
       income: ALL,
       reports: READ,
+      inventory: READ,
     },
   },
   {
@@ -187,6 +188,12 @@ export const DEFAULT_ROLES: {
     slug: "transport-manager",
     description: "Transport management",
     grants: { dashboard: ["VIEW"], students: ["VIEW"], transport: ALL },
+  },
+  {
+    name: "Store Keeper",
+    slug: "store-keeper",
+    description: "Inventory, purchases and stock issuance",
+    grants: { dashboard: ["VIEW"], inventory: ALL },
   },
   {
     name: "HR Manager",

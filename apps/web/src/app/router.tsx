@@ -107,6 +107,14 @@ import TransportFeesPage from "@/features/transport/TransportFeesPage";
 import TransportAssignmentsPage from "@/features/transport/AssignmentsPage";
 import TransportAttendancePage from "@/features/transport/TransportAttendancePage";
 import TransportReportsPage from "@/features/transport/TransportReportsPage";
+import InventoryItemsPage from "@/features/inventory/ItemsPage";
+import InventoryCategoriesPage from "@/features/inventory/CategoriesPage";
+import SuppliersPage from "@/features/inventory/SuppliersPage";
+import PurchasesPage from "@/features/inventory/PurchasesPage";
+import IssuancePage from "@/features/inventory/IssuancePage";
+import InventoryAdjustmentsPage from "@/features/inventory/AdjustmentsPage";
+import LowStockPage from "@/features/inventory/LowStockPage";
+import InventoryReportsPage from "@/features/inventory/InventoryReportsPage";
 
 // Routes already implemented; every other nav item falls back to ModulePage.
 const implemented = new Set([
@@ -204,6 +212,14 @@ const implemented = new Set([
   "/transport/fees",
   "/transport/attendance",
   "/transport/reports",
+  "/inventory/items",
+  "/inventory/categories",
+  "/inventory/suppliers",
+  "/inventory/purchases",
+  "/inventory/issuance",
+  "/inventory/adjustments",
+  "/inventory/low-stock",
+  "/inventory/reports",
 ]);
 
 export const router = createBrowserRouter([
@@ -434,6 +450,20 @@ export const router = createBrowserRouter([
             element: <TransportAttendancePage />,
           },
           { path: "transport/reports", element: <TransportReportsPage /> },
+          { path: "inventory/items", element: <InventoryItemsPage /> },
+          {
+            path: "inventory/categories",
+            element: <InventoryCategoriesPage />,
+          },
+          { path: "inventory/suppliers", element: <SuppliersPage /> },
+          { path: "inventory/purchases", element: <PurchasesPage /> },
+          { path: "inventory/issuance", element: <IssuancePage /> },
+          {
+            path: "inventory/adjustments",
+            element: <InventoryAdjustmentsPage />,
+          },
+          { path: "inventory/low-stock", element: <LowStockPage /> },
+          { path: "inventory/reports", element: <InventoryReportsPage /> },
           { path: "reports/day-wise-collection", element: <DayWisePage /> },
           ...ALL_NAV_ITEMS.filter(
             (i) => !i.action && !implemented.has(i.path),

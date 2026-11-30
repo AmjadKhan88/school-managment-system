@@ -115,6 +115,8 @@ import IssuancePage from "@/features/inventory/IssuancePage";
 import InventoryAdjustmentsPage from "@/features/inventory/AdjustmentsPage";
 import LowStockPage from "@/features/inventory/LowStockPage";
 import InventoryReportsPage from "@/features/inventory/InventoryReportsPage";
+import UsersPage from "@/features/admin/UsersPage";
+import RolesPage from "@/features/admin/RolesPage";
 
 // Routes already implemented; every other nav item falls back to ModulePage.
 const implemented = new Set([
@@ -220,6 +222,8 @@ const implemented = new Set([
   "/inventory/adjustments",
   "/inventory/low-stock",
   "/inventory/reports",
+  "/admin/users",
+  "/admin/roles",
 ]);
 
 export const router = createBrowserRouter([
@@ -464,6 +468,8 @@ export const router = createBrowserRouter([
           },
           { path: "inventory/low-stock", element: <LowStockPage /> },
           { path: "inventory/reports", element: <InventoryReportsPage /> },
+          { path: "admin/users", element: <UsersPage /> },
+          { path: "admin/roles", element: <RolesPage /> },
           { path: "reports/day-wise-collection", element: <DayWisePage /> },
           ...ALL_NAV_ITEMS.filter(
             (i) => !i.action && !implemented.has(i.path),

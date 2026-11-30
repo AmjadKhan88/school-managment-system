@@ -94,10 +94,17 @@ async function main() {
   }
 
   // 3. Default roles + grants
+  // Existing roles keep the permissions edited in the app. Only new roles get the defaults,
+  // and the two admin roles always get every permission. Set SEED_RESET_ROLES=true to force the defaults.
+  const resetRoles = process.env.SEED_RESET_ROLES === "true";
   for (const r of DEFAULT_ROLES) {
+    const existing = await prisma.role.findUnique({
+      where: { schoolId_slug: { schoolId: school.id, slug: r.slug } },
+      select: { id: true },
+    });
     const role = await prisma.role.upsert({
       where: { schoolId_slug: { schoolId: school.id, slug: r.slug } },
-      update: { name: r.name, description: r.description },
+      update: {},
       create: {
         schoolId: school.id,
         slug: r.slug,
@@ -106,6 +113,7 @@ async function main() {
         isSystem: true,
       },
     });
+    if (existing && r.grants !== "*" && !resetRoles) continue;
     const wanted =
       r.grants === "*"
         ? allPerms

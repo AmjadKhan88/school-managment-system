@@ -345,11 +345,17 @@ function ItemDialog({
     ) =>
       setF((s) => ({ ...s, [k]: e.target.value }));
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const { openingStock, openingCost, ...rest } = f;
-      return item
-        ? api.put(`/inventory/items/${item.id}`, rest)
-        : api.post("/inventory/items", { ...rest, openingStock, openingCost });
+      if (item) {
+        await api.put(`/inventory/items/${item.id}`, rest);
+      } else {
+        await api.post("/inventory/items", {
+          ...rest,
+          openingStock,
+          openingCost,
+        });
+      }
     },
     onSuccess: () => {
       toast.success("Item saved");

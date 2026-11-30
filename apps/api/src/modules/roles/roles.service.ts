@@ -1,4 +1,3 @@
-import { PermissionAction, Prisma } from "@prisma/client";
 import {
   PERMISSION_ACTIONS,
   PERMISSION_MODULES,

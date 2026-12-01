@@ -37,6 +37,10 @@ import { webhookRouter } from "./modules/communication/webhook.routes";
 import { transportRouter } from "./modules/transport/transport.routes";
 import { inventoryRouter } from "./modules/inventory/inventory.routes";
 import { rolesRouter, usersRouter } from "./modules/users/users.routes";
+import {
+  auditRouter,
+  settingsRouter,
+} from "./modules/settings/settings.routes";
 
 export const apiRouter = Router();
 apiRouter.use("/health", healthRouter);
@@ -77,6 +81,8 @@ apiRouter.use("/transport", authenticate, transportRouter);
 apiRouter.use("/inventory", authenticate, inventoryRouter);
 apiRouter.use("/users", authenticate, usersRouter);
 apiRouter.use("/roles", authenticate, rolesRouter);
+apiRouter.use("/settings", authenticate, settingsRouter);
+apiRouter.use("/audit", authenticate, auditRouter);
 
 // Later phases: register each new module here, e.g.
 // apiRouter.use('/students', authenticate, studentsRouter);

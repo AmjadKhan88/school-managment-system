@@ -7,6 +7,7 @@ import {
   hashToken,
   signAccessToken,
 } from "../../utils/tokens";
+import { loadSettings } from "../settings/settings.registry";
 
 type Ctx = { ip?: string; userAgent?: string };
 const refreshExpiry = () =>
@@ -33,7 +34,17 @@ export async function getProfile(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     include: {
-      school: { select: { id: true, name: true, logoUrl: true } },
+      school: {
+        select: {
+          id: true,
+          name: true,
+          logoUrl: true,
+          address: true,
+          phone: true,
+          email: true,
+          website: true,
+        },
+      },
       userRoles: {
         include: {
           role: {
@@ -71,6 +82,7 @@ export async function getProfile(userId: string) {
     activeSession,
     sessions,
     mustChangePassword: user.mustChangePassword,
+    settings: await loadSettings(user.schoolId),
   };
 }
 

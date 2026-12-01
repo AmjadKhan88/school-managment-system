@@ -45,6 +45,7 @@ const daysAgo = (n: number) => {
 };
 
 function Cell({ col, value }: { col: Col; value: string | number | null }) {
+  const low = useAuth((s) => s.user?.settings.attendanceLowPercent ?? 75);
   if (value === null || value === "") return null;
   if (col.kind === "status")
     return (
@@ -63,7 +64,7 @@ function Cell({ col, value }: { col: Col; value: string | number | null }) {
       <span
         className={cn(
           "font-semibold",
-          n < 75
+          n < low
             ? "text-rose-600"
             : n < 90
               ? "text-amber-600"
@@ -93,7 +94,9 @@ export default function AttendanceReportsPage({
   const [month, setMonth] = useState(thisMonth());
   const [from, setFrom] = useState(daysAgo(tab === "low" ? 29 : 6));
   const [to, setTo] = useState(localToday());
-  const [threshold, setThreshold] = useState("75");
+  const [threshold, setThreshold] = useState(
+    String(user?.settings.attendanceLowPercent ?? 75),
+  );
   const [exporting, setExporting] = useState(false);
 
   const classes = useClasses();
@@ -120,7 +123,14 @@ export default function AttendanceReportsPage({
             month,
           }
         : tab === "low"
-          ? { ...base, classId: classId || undefined, from, to, threshold }
+          ? {
+              ...base,
+              classId: classId || undefined,
+              from,
+              to,
+              threshold,
+              minDays: user?.settings.attendanceLowDays,
+            }
           : {
               ...base,
               classId: classId || undefined,

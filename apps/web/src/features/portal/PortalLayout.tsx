@@ -49,7 +49,15 @@ export function PortalLayout() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-600 text-white">
-              <GraduationCap size={20} />
+              {user.school.logoUrl ? (
+                <img
+                  src={user.school.logoUrl}
+                  alt=""
+                  className="h-7 w-7 rounded-lg object-contain"
+                />
+              ) : (
+                <GraduationCap size={20} />
+              )}
             </span>
             <div className="leading-tight">
               <p className="text-sm font-extrabold text-ink-950">

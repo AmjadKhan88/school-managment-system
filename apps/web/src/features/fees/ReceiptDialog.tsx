@@ -5,6 +5,7 @@ import { fmtDate } from "@/features/students/shared";
 import { api, apiMessage } from "@/lib/api";
 import { useAuth } from "@/store/auth";
 import { fmtMoney, METHOD_LABEL, Method } from "./shared";
+import { SchoolLetterhead } from "@/components/common/SchoolLetterhead";
 
 interface Receipt {
   id: string;
@@ -50,7 +51,7 @@ export function ReceiptDialog({
 }) {
   const qc = useQueryClient();
   const can = useAuth((s) => s.can);
-  const school = useAuth((s) => s.user?.school.name);
+  const printNote = useAuth((s) => s.user?.settings.printNote);
 
   const q = useQuery({
     queryKey: ["fees", "receipt", id],
@@ -127,13 +128,9 @@ export function ReceiptDialog({
         {r && (
           <>
             <div id="receipt" className="mt-3">
-              <div className="text-center">
-                <p className="text-lg font-extrabold text-ink-950">{school}</p>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  {isReversal ? "Payment reversal" : "Fee receipt"}
-                  {reprint && !isReversal ? " (copy)" : ""}
-                </p>
-              </div>
+              <SchoolLetterhead
+                title={`${isReversal ? "Payment reversal" : "Fee receipt"}${reprint && !isReversal ? " (copy)" : ""}`}
+              />
               <div className="mt-3 flex items-start justify-between text-sm">
                 <div>
                   <p className="text-xs text-slate-500">Receipt no</p>
@@ -241,6 +238,11 @@ export function ReceiptDialog({
                   Accounts officer
                 </div>
               </div>
+              {printNote && (
+                <p className="mt-4 text-center text-xs text-slate-500">
+                  {printNote}
+                </p>
+              )}
             </div>
 
             <div className="no-print mt-5 flex flex-wrap justify-end gap-2">

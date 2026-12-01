@@ -83,9 +83,11 @@ export function Sidebar({
               <p className="truncate text-base font-bold tracking-tight text-slate-900">
                 {user?.school.name ?? "LOGO"}
               </p>
-              <p className="text-[11px] font-medium tracking-wider text-brand-600 uppercase">
-                School Slogan
-              </p>
+              {user?.settings.tagline && (
+                <p className="truncate text-[11px] font-medium tracking-wider text-brand-600 uppercase">
+                  {user.settings.tagline}
+                </p>
+              )}
             </div>
           </div>
 

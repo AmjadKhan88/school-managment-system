@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { appSettings, formatDate } from "@/lib/appSettings";
 
 export type EnquiryStatus =
   | "NEW"
@@ -35,8 +36,11 @@ export interface ClassOption {
   level: number;
 }
 
-export const fmtDate = (d?: string | null) =>
-  d ? new Date(d).toLocaleDateString() : "—";
+export const fmtDate = (d?: string | null) => {
+  if (!d) return "—";
+  const x = new Date(d);
+  return isNaN(x.getTime()) ? "—" : formatDate(x, appSettings().dateFormat);
+};
 export const isoDate = (d?: string | null) => (d ? d.slice(0, 10) : "");
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 

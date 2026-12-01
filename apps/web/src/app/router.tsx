@@ -117,6 +117,15 @@ import LowStockPage from "@/features/inventory/LowStockPage";
 import InventoryReportsPage from "@/features/inventory/InventoryReportsPage";
 import UsersPage from "@/features/admin/UsersPage";
 import RolesPage from "@/features/admin/RolesPage";
+import SchoolProfilePage from "@/features/admin/SchoolProfilePage";
+import BranchesPage from "@/features/admin/BranchesPage";
+import {
+  AcademicSettingsPage,
+  FeeSettingsPage,
+  SystemSettingsPage,
+} from "@/features/admin/SettingsPages";
+import NotificationSettingsPage from "@/features/admin/NotificationSettingsPage";
+import AuditLogsPage from "@/features/admin/AuditLogsPage";
 
 // Routes already implemented; every other nav item falls back to ModulePage.
 const implemented = new Set([
@@ -224,6 +233,13 @@ const implemented = new Set([
   "/inventory/reports",
   "/admin/users",
   "/admin/roles",
+  "/admin/school",
+  "/admin/branches",
+  "/admin/settings",
+  "/admin/academic-settings",
+  "/admin/fee-settings",
+  "/admin/notification-settings",
+  "/admin/audit",
 ]);
 
 export const router = createBrowserRouter([
@@ -470,6 +486,19 @@ export const router = createBrowserRouter([
           { path: "inventory/reports", element: <InventoryReportsPage /> },
           { path: "admin/users", element: <UsersPage /> },
           { path: "admin/roles", element: <RolesPage /> },
+          { path: "admin/school", element: <SchoolProfilePage /> },
+          { path: "admin/branches", element: <BranchesPage /> },
+          { path: "admin/settings", element: <SystemSettingsPage /> },
+          {
+            path: "admin/academic-settings",
+            element: <AcademicSettingsPage />,
+          },
+          { path: "admin/fee-settings", element: <FeeSettingsPage /> },
+          {
+            path: "admin/notification-settings",
+            element: <NotificationSettingsPage />,
+          },
+          { path: "admin/audit", element: <AuditLogsPage /> },
           { path: "reports/day-wise-collection", element: <DayWisePage /> },
           ...ALL_NAV_ITEMS.filter(
             (i) => !i.action && !implemented.has(i.path),

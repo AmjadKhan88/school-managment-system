@@ -2617,3 +2617,43 @@ model StockTransaction {
   @@index([type, date])
   @@map("stock_transactions")
 }
+
+// ---------------- Backup and restore ----------------
+
+enum BackupKind {
+  MANUAL
+  SCHEDULED
+  PRE_RESTORE
+  IMPORTED
+}
+
+enum BackupStatus {
+  RUNNING
+  DONE
+  FAILED
+}
+
+// The list of backup files. It has no relations on purpose, so a restore never wipes it.
+model BackupRun {
+  id             String       @id @default(cuid())
+  fileName       String       @unique
+  kind           BackupKind
+  status         BackupStatus @default(RUNNING)
+  encrypted      Boolean      @default(false)
+  sizeBytes      Int?
+  tables         Int?
+  rows           Int?
+  schemaVersion  String?
+  sha256         String?
+  note           String?
+  error          String?
+  createdById    String?
+  createdByName  String?
+  createdAt      DateTime     @default(now())
+  finishedAt     DateTime?
+  restoredAt     DateTime?
+  restoredByName String?
+
+  @@index([createdAt])
+  @@map("backup_runs")
+}

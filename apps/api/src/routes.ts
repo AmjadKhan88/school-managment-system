@@ -41,6 +41,7 @@ import {
   auditRouter,
   settingsRouter,
 } from "./modules/settings/settings.routes";
+import { backupRouter } from "./modules/backup/backup.routes";
 
 export const apiRouter = Router();
 apiRouter.use("/health", healthRouter);
@@ -83,6 +84,7 @@ apiRouter.use("/users", authenticate, usersRouter);
 apiRouter.use("/roles", authenticate, rolesRouter);
 apiRouter.use("/settings", authenticate, settingsRouter);
 apiRouter.use("/audit", authenticate, auditRouter);
+apiRouter.use("/backup", authenticate, backupRouter);
 
 // Later phases: register each new module here, e.g.
 // apiRouter.use('/students', authenticate, studentsRouter);

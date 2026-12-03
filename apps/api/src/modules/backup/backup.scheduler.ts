@@ -49,7 +49,7 @@ export async function startBackupScheduler() {
       select: { id: true },
     });
     if (school) {
-      const { getBackupSettings } = await import("./backup.service");
+      const { getBackupSettings } = await import("./backup.service.js");
       cfg = await getBackupSettings(school.id);
     }
     const last = await prisma.backupRun.findFirst({

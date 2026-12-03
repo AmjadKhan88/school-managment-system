@@ -32,6 +32,14 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  BACKUP_ENCRYPTION_KEY: z
+    .string()
+    .regex(
+      /^[0-9a-fA-F]{64}$/,
+      "BACKUP_ENCRYPTION_KEY must be 64 hex characters",
+    )
+    .optional()
+    .or(z.literal("")),
 });
 
 const parsed = schema.safeParse(process.env);

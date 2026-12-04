@@ -14,7 +14,7 @@ import {
 } from "../finance/cashbook.calc";
 import { monthlyFinance } from "../finance/finance.service";
 import { ZERO } from "../fees/invoices.calc";
-import { fillMonths } from "./dashboard.calc";
+import { fillMonths, funnelStages } from "./dashboard.calc";
 import {
   addStatus,
   attendancePercent,
@@ -25,6 +25,7 @@ export const dashboardRouter = Router();
 const querySchema = z.object({ sessionId: optId });
 
 const z0 = (d: Prisma.Decimal | null | undefined) => d ?? ZERO;
+const DAY = 86_400_000;
 
 async function studentsSection(
   sessionId: string | undefined,
@@ -75,6 +76,35 @@ async function studentsSection(
   const markedToday =
     att.present + att.absent + att.late + att.leave + att.halfDay;
 
+  // The last 14 days that have attendance, for the trend line.
+  const trendRows = await prisma.studentAttendance.groupBy({
+    by: ["date", "status"],
+    where: { date: { gte: new Date(today.getTime() - 20 * DAY), lte: today } },
+    _count: { _all: true },
+  });
+  const byDay = new Map<string, ReturnType<typeof emptyCounts>>();
+  for (const r of trendRows) {
+    const key = r.date.toISOString().slice(0, 10);
+    const c = byDay.get(key) ?? emptyCounts();
+    addStatus(c, r.status, r._count._all);
+    byDay.set(key, c);
+  }
+  const attendanceTrend = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-14)
+    .map(([date, c]) => ({
+      date,
+      percent: attendancePercent(c),
+      present: c.present,
+      absent: c.absent,
+    }))
+    .filter((x) => x.percent !== null) as {
+    date: string;
+    percent: number;
+    present: number;
+    absent: number;
+  }[];
+
   let byClass: { className: string; level: number; count: number }[] = [];
   if (sessionId) {
     const groups = await prisma.enrollment.groupBy({
@@ -108,6 +138,7 @@ async function studentsSection(
     newThisMonth,
     byClass,
     admissions: fillMonths(admissionRows, months),
+    attendanceTrend,
     attendanceToday: {
       ...att,
       marked: markedToday,
@@ -174,6 +205,46 @@ async function feesSection(today: Date, month: string) {
   };
 }
 
+async function staffSection() {
+  const [teachers, staff] = await Promise.all([
+    prisma.employee.count({ where: { status: "ACTIVE", isTeacher: true } }),
+    prisma.employee.count({ where: { status: "ACTIVE" } }),
+  ]);
+  return { teachers, staff, nonTeaching: staff - teachers };
+}
+
+/** Exams that have not finished yet, soonest first. */
+async function examsSection(sessionId: string | undefined, today: Date) {
+  const where: Prisma.ExamWhereInput = {
+    ...(sessionId && { sessionId }),
+    endDate: { gte: today },
+  };
+  const [upcoming, next] = await Promise.all([
+    prisma.exam.count({ where }),
+    prisma.exam.findMany({
+      where,
+      orderBy: { startDate: "asc" },
+      take: 3,
+      select: { id: true, name: true, startDate: true, endDate: true },
+    }),
+  ]);
+  return { upcoming, next };
+}
+
+/** Enquiries of the last six months, as a funnel from enquiry to admission. */
+async function enquirySection(from: Date) {
+  const groups = await prisma.admissionEnquiry.groupBy({
+    by: ["status"],
+    where: { enquiryDate: { gte: from } },
+    _count: { _all: true },
+  });
+  const counts: Record<string, number> = {};
+  groups.forEach((g) => {
+    counts[g.status] = g._count._all;
+  });
+  return { stages: funnelStages(counts), rejected: counts.REJECTED ?? 0 };
+}
+
 // Dashboard blocks are only returned to users who may see that data.
 dashboardRouter.get(
   "/",
@@ -208,6 +279,9 @@ dashboardRouter.get(
     const [
       students,
       fees,
+      staff,
+      exams,
+      enquiries,
       pendingExpenses,
       pendingRefunds,
       pendingDiscounts,
@@ -218,6 +292,11 @@ dashboardRouter.get(
         ? studentsSection(session?.id, monthStart, months, range, today)
         : null,
       can("fees") ? feesSection(today, month) : null,
+      can("staff") ? staffSection() : null,
+      can("exams") ? examsSection(session?.id, today) : null,
+      can("enquiries")
+        ? enquirySection(monthBounds(range.from, range.to).from)
+        : null,
       can("expenses", "APPROVE")
         ? prisma.expense.count({ where: { status: "PENDING" } })
         : 0,
@@ -244,6 +323,9 @@ dashboardRouter.get(
       month,
       session: session ? { id: session.id, name: session.name } : null,
       students,
+      staff,
+      exams,
+      enquiries,
       fees:
         fees && money && current
           ? {

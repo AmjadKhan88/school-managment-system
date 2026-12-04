@@ -1,39 +1,38 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  CalendarCheck,
-  Hourglass,
+  Briefcase,
+  CalendarClock,
+  GraduationCap,
   Loader2,
-  Receipt,
   RefreshCw,
   TriangleAlert,
-  UserCheck,
   UserPlus,
   Users,
-  Wallet,
-  CreditCard,
-  PiggyBank,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ArcGauge } from "@/components/charts/ArcGauge";
+import { ColumnChart } from "@/components/charts/ColumnChart";
+import { FunnelChart } from "@/components/charts/FunnelChart";
+import { LineChart } from "@/components/charts/LineChart";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  ChartCard,
+  Delta,
+  Dot,
+  Empty,
+  HBars,
+  Skeleton,
+  StatCard,
+  Vs,
+} from "@/components/charts/parts";
+import { C } from "@/components/charts/palette";
+import { pctChange, rangeTicks } from "@/components/charts/scale";
 import { PageHeader } from "@/components/common/PageHeader";
 import { fmtMoney } from "@/features/fees/shared";
 import { monthLabel, signedMoney } from "@/features/finance/shared";
+import { fmtDate } from "@/features/students/shared";
 import { api, apiMessage } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { useAuth } from "@/store/auth";
 
 interface Dashboard {
@@ -48,6 +47,12 @@ interface Dashboard {
     newThisMonth: number;
     byClass: { className: string; count: number }[];
     admissions: { month: string; count: number }[];
+    attendanceTrend: {
+      date: string;
+      percent: number;
+      present: number;
+      absent: number;
+    }[];
     attendanceToday: {
       present: number;
       absent: number;
@@ -58,6 +63,15 @@ interface Dashboard {
       enrolled: number;
       percent: number | null;
     };
+  };
+  staff: null | { teachers: number; staff: number; nonTeaching: number };
+  exams: null | {
+    upcoming: number;
+    next: { id: string; name: string; startDate: string; endDate: string }[];
+  };
+  enquiries: null | {
+    stages: { key: string; label: string; value: number }[];
+    rejected: number;
   };
   fees: null | {
     pending: string;
@@ -83,93 +97,48 @@ interface Dashboard {
   attention: { key: string; label: string; count: number; to: string }[];
 }
 
-const TEAL = "#0F8F83";
-const ROSE = "#F43F5E";
-const compact = (v: number) =>
-  v >= 1_000_000
-    ? `${(v / 1_000_000).toFixed(1)}M`
-    : v >= 1000
-      ? `${Math.round(v / 1000)}k`
-      : String(v);
+const shortMonth = (m: string) => monthLabel(m).split(" ")[0];
+const dayLabel = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 
-function Stat({
+function Tile({
   icon: Icon,
   label,
   value,
   hint,
   to,
-  tone = "text-ink-950",
-  tile = "bg-brand-50 text-brand-600",
+  tint,
 }: {
   icon: LucideIcon;
   label: string;
   value: string;
   hint?: string;
-  to?: string;
-  tone?: string;
-  tile?: string;
+  to: string;
+  tint: string;
 }) {
-  const body = (
-    <div className="flex items-start gap-3">
+  return (
+    <Link
+      to={to}
+      className="card flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-lift"
+    >
       <span
-        className={cn(
-          "grid h-11 w-11 shrink-0 place-items-center rounded-xl",
-          tile,
-        )}
+        className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl"
+        style={{ background: `${tint}1F`, color: tint }}
       >
         <Icon size={22} />
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-slate-500">{label}</p>
-        <p
-          className={cn(
-            "mt-0.5 truncate text-2xl font-extrabold leading-tight",
-            tone,
-          )}
-        >
+        <p className="text-sm text-slate-500">{label}</p>
+        <p className="text-2xl font-normal leading-tight text-ink-950">
           {value}
         </p>
-        {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
+        {hint && <p className="truncate text-xs text-slate-400">{hint}</p>}
       </div>
-    </div>
-  );
-  return to ? (
-    <Link
-      to={to}
-      className="card block p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
-    >
-      {body}
     </Link>
-  ) : (
-    <div className="card p-4">{body}</div>
-  );
-}
-
-function Chart({
-  title,
-  subtitle,
-  empty,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  empty?: string | false;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="card p-4 sm:p-5">
-      <h2 className="text-base font-bold text-ink-950">{title}</h2>
-      {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
-      <div className="mt-3 h-64">
-        {empty ? (
-          <div className="grid h-full place-items-center text-center text-sm text-slate-500">
-            {empty}
-          </div>
-        ) : (
-          children
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -185,18 +154,44 @@ export default function DashboardPage() {
       ).data.data,
   });
   const d = q.data;
+  const lowPercent = user?.settings.attendanceLowPercent ?? 75;
 
-  const status = d?.fees?.statusThisMonth;
-  const statusTotal = status ? status.paid + status.partial + status.open : 0;
-  const pie = status
-    ? [
-        { name: "Paid", value: status.paid, color: "#10B981" },
-        { name: "Partly paid", value: status.partial, color: "#F59E0B" },
-        { name: "Unpaid", value: status.open, color: "#0EA5E9" },
-      ].filter((p) => p.value > 0)
-    : [];
+  // Changes against the previous month and the previous school day.
+  const cols = d?.fees?.monthlyCollection ?? [];
+  const feeNow = Number(cols[cols.length - 1]?.amount ?? 0);
+  const feePrev = Number(cols[cols.length - 2]?.amount ?? 0);
+  const fin = d?.finance?.months ?? [];
+  const netNow = Number(d?.finance?.thisMonth.net ?? 0);
+  const netPrev =
+    fin.length > 1
+      ? Number(fin[fin.length - 2].income) -
+        Number(fin[fin.length - 2].expenses)
+      : 0;
+  const trend = d?.students?.attendanceTrend ?? [];
+  const todayIso = d?.asOf.slice(0, 10);
+  const att = d?.students?.attendanceToday;
+  const before = trend.filter((t) => t.date !== todayIso);
+  const attPrev = before[before.length - 1]?.percent;
+  const attDelta =
+    att?.marked && att.percent !== null && attPrev !== undefined
+      ? Math.round((att.percent - attPrev) * 10) / 10
+      : null;
 
-  const hasSection = !!(d?.students || d?.fees || d?.finance);
+  const lo = trend.length
+    ? Math.max(
+        0,
+        Math.floor((Math.min(...trend.map((t) => t.percent)) - 4) / 20) * 20,
+      )
+    : 0;
+  const attTicks = rangeTicks(lo, 100, 4);
+
+  const st = d?.fees?.statusThisMonth;
+  const stTotal = st ? st.paid + st.partial + st.open : 0;
+  const boys = d?.students?.boys ?? 0;
+  const girls = d?.students?.girls ?? 0;
+  const gTotal = boys + girls;
+  const boysPct = gTotal ? Math.round((boys / gTotal) * 100) : 0;
+  const hasAny = !!(d?.students || d?.fees || d?.finance);
 
   return (
     <>
@@ -220,7 +215,18 @@ export default function DashboardPage() {
       />
 
       {q.isLoading && (
-        <Loader2 className="mx-auto mt-16 animate-spin text-slate-400" />
+        <div className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-40" />
+            ))}
+          </div>
+          <div className="grid gap-5 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-80" />
+            ))}
+          </div>
+        </div>
       )}
       {q.isError && (
         <div className="card p-6 text-center text-sm text-rose-600">
@@ -231,7 +237,7 @@ export default function DashboardPage() {
       {d && (
         <>
           {d.attention.length > 0 && (
-            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
               <p className="flex items-center gap-2 text-sm font-bold text-amber-900">
                 <TriangleAlert size={16} />
                 Needs your attention
@@ -255,311 +261,400 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {!hasSection && (
+          {!hasAny && (
             <div className="card p-8 text-sm text-slate-600">
               Your role does not include any dashboard figures. Use the menu on
               the left to open the areas you work in.
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {d.students && (
-              <>
-                <Stat
-                  icon={Users}
-                  label="Total students"
-                  value={String(d.students.total)}
-                  hint="All students on record"
-                  to="/students/all"
-                />
-                <Stat
-                  icon={UserCheck}
-                  label="Active students"
-                  value={String(d.students.active)}
-                  hint={`${d.students.boys} boys · ${d.students.girls} girls`}
-                  to="/students/all"
-                  tile="bg-emerald-50 text-emerald-600"
-                />
-                <Stat
-                  icon={UserPlus}
-                  label="New admissions this month"
-                  value={String(d.students.newThisMonth)}
-                  to="/students/enquiries"
-                  tile="bg-sky-50 text-sky-600"
-                />
-                <Stat
-                  icon={CalendarCheck}
-                  label="Today's attendance"
-                  value={
-                    d.students.attendanceToday.marked
-                      ? `${d.students.attendanceToday.percent ?? 0}%`
-                      : "Not taken"
-                  }
-                  hint={
-                    d.students.attendanceToday.marked
-                      ? `${d.students.attendanceToday.present} present · ${d.students.attendanceToday.absent} absent · ${d.students.attendanceToday.late} late`
-                      : `${d.students.attendanceToday.enrolled} students enrolled`
-                  }
-                  to="/attendance/students"
-                  tone={
-                    d.students.attendanceToday.marked &&
-                    (d.students.attendanceToday.percent ?? 100) < 75
-                      ? "text-rose-600"
-                      : "text-ink-950"
-                  }
-                  tile="bg-indigo-50 text-indigo-600"
-                />
-              </>
+          {/* Top row */}
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {d.fees && (
+              <StatCard
+                title="Fee collection"
+                value={fmtMoney(d.fees.collectedThisMonth)}
+                to="/fees/payments"
+                footer={
+                  <>
+                    <Delta value={pctChange(feeNow, feePrev)} />
+                    <Vs>vs last month</Vs>
+                  </>
+                }
+              />
+            )}
+            {d.students && att && (
+              <StatCard
+                title="Today's attendance"
+                value={att.marked ? `${att.percent ?? 0}%` : "Not taken"}
+                to="/attendance/students"
+                tone={
+                  att.marked && (att.percent ?? 100) < lowPercent
+                    ? "text-rose-600"
+                    : undefined
+                }
+                footer={
+                  att.marked ? (
+                    <>
+                      {attDelta !== null ? (
+                        <Delta value={attDelta} suffix=" pts" />
+                      ) : (
+                        <Vs>
+                          {att.present} present · {att.absent} absent
+                        </Vs>
+                      )}
+                      <Vs>vs previous day</Vs>
+                    </>
+                  ) : (
+                    <>
+                      <Vs>{att.enrolled} students enrolled</Vs>
+                      <Vs>no register yet</Vs>
+                    </>
+                  )
+                }
+              />
             )}
             {d.fees && (
-              <>
-                <Stat
-                  icon={Wallet}
-                  label="Fee collection this month"
-                  value={fmtMoney(d.fees.collectedThisMonth)}
-                  hint="Payments received, less reversals"
-                  to="/fees/payments"
-                  tile="bg-emerald-50 text-emerald-600"
-                />
-                <Stat
-                  icon={Hourglass}
-                  label="Pending fees"
-                  value={fmtMoney(d.fees.pending)}
-                  hint="Unpaid balance on open invoices"
-                  to="/fees/vouchers"
-                  tile="bg-amber-50 text-amber-600"
-                />
-                <Stat
-                  icon={TriangleAlert}
-                  label="Overdue fees"
-                  value={fmtMoney(d.fees.overdue)}
-                  hint={`${d.fees.defaulters} student${d.fees.defaulters === 1 ? "" : "s"} past the due date`}
-                  to="/fees/defaulters"
-                  tone="text-rose-600"
-                  tile="bg-rose-50 text-rose-600"
-                />
-              </>
+              <StatCard
+                title="Pending fees"
+                value={fmtMoney(d.fees.pending)}
+                to="/fees/defaulters"
+                footer={
+                  <>
+                    <span
+                      className="rounded-full px-3 py-1 text-sm font-semibold"
+                      style={{ background: C.downSoft, color: C.down }}
+                    >
+                      {fmtMoney(d.fees.overdue)} overdue
+                    </span>
+                    <Vs>
+                      {d.fees.defaulters} student
+                      {d.fees.defaulters === 1 ? "" : "s"}
+                    </Vs>
+                  </>
+                }
+              />
             )}
             {d.finance && (
-              <>
-                <Stat
-                  icon={CreditCard}
-                  label="Expenses this month"
-                  value={fmtMoney(d.finance.thisMonth.expenses)}
-                  hint="Approved expenses"
-                  to="/finance/expenses"
-                  tile="bg-rose-50 text-rose-600"
-                />
-                <Stat
-                  icon={PiggyBank}
-                  label="Net income this month"
-                  value={signedMoney(d.finance.thisMonth.net)}
-                  hint="Income − expenses"
-                  to="/finance/income-vs-expense"
-                  tone={
-                    Number(d.finance.thisMonth.net) < 0
-                      ? "text-rose-600"
-                      : "text-emerald-600"
-                  }
-                  tile="bg-teal-50 text-teal-600"
-                />
-              </>
-            )}
-            {d.fees && (
-              <Stat
-                icon={Receipt}
-                label="Invoiced this month"
-                value={fmtMoney(d.fees.invoicedThisMonth)}
-                hint={`${fmtMoney(d.fees.appliedThisMonth)} paid so far`}
-                to="/fees/vouchers"
+              <StatCard
+                title="Net income"
+                value={signedMoney(d.finance.thisMonth.net)}
+                to="/finance/income-vs-expense"
+                tone={netNow < 0 ? "text-rose-600" : undefined}
+                footer={
+                  <>
+                    {netPrev > 0 ? (
+                      <Delta value={pctChange(netNow, netPrev)} />
+                    ) : (
+                      <Vs>{fmtMoney(d.finance.thisMonth.expenses)} spent</Vs>
+                    )}
+                    <Vs>vs last month</Vs>
+                  </>
+                }
               />
             )}
           </div>
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-2">
-            {d.fees && (
-              <Chart
-                title="Monthly fee collection"
-                subtitle="Last 6 months"
-                empty={
-                  d.fees.monthlyCollection.every(
-                    (m) => Number(m.amount) === 0,
-                  ) && "No fee payments in the last 6 months."
-                }
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={d.fees.monthlyCollection.map((m) => ({
-                      month: monthLabel(m.month),
-                      Collected: Number(m.amount),
-                    }))}
-                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={compact}
-                    />
-                    <Tooltip formatter={(v: number) => fmtMoney(v)} />
-                    <Bar
-                      dataKey="Collected"
-                      fill={TEAL}
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Chart>
-            )}
+          {/* At a glance */}
+          {(d.students || d.staff || d.exams) && (
+            <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+              {d.students && (
+                <Tile
+                  icon={Users}
+                  label="Active students"
+                  value={String(d.students.active)}
+                  hint={`${d.students.total} on record`}
+                  to="/students/all"
+                  tint={C.teal}
+                />
+              )}
+              {d.staff && (
+                <Tile
+                  icon={GraduationCap}
+                  label="Teachers"
+                  value={String(d.staff.teachers)}
+                  to="/staff/teachers"
+                  tint={C.purple}
+                />
+              )}
+              {d.staff && (
+                <Tile
+                  icon={Briefcase}
+                  label="Other staff"
+                  value={String(d.staff.nonTeaching)}
+                  to="/staff/all"
+                  tint={C.orange}
+                />
+              )}
+              {d.exams && (
+                <Tile
+                  icon={CalendarClock}
+                  label="Upcoming exams"
+                  value={String(d.exams.upcoming)}
+                  hint={
+                    d.exams.next[0]
+                      ? `${d.exams.next[0].name}, ${fmtDate(d.exams.next[0].startDate)}`
+                      : "None scheduled"
+                  }
+                  to="/academics/exams"
+                  tint={C.indigo}
+                />
+              )}
+              {d.students && (
+                <Tile
+                  icon={UserPlus}
+                  label="New this month"
+                  value={String(d.students.newThisMonth)}
+                  hint="admissions"
+                  to="/students/enquiries"
+                  tint={C.magenta}
+                />
+              )}
+            </div>
+          )}
 
-            {d.finance && (
-              <Chart
-                title="Income vs expenses"
-                subtitle="Last 6 months"
-                empty={
-                  d.finance.months.every(
-                    (m) => Number(m.income) === 0 && Number(m.expenses) === 0,
-                  ) && "No income or expenses recorded in the last 6 months."
-                }
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={d.finance.months.map((m) => ({
-                      month: monthLabel(m.month),
-                      Income: Number(m.income),
-                      Expenses: Number(m.expenses),
-                    }))}
-                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={compact}
-                    />
-                    <Tooltip formatter={(v: number) => fmtMoney(v)} />
-                    <Legend />
-                    <Bar dataKey="Income" fill={TEAL} radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Expenses" fill={ROSE} radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Chart>
-            )}
-
+          {/* Trends */}
+          <div className="mt-5 grid gap-5 lg:grid-cols-3">
             {d.students && (
-              <Chart
-                title="Students by class"
-                subtitle={
-                  d.session
-                    ? `Active students enrolled in ${d.session.name}`
-                    : undefined
-                }
-                empty={
-                  d.students.byClass.length === 0 &&
-                  (d.session
-                    ? "No students are enrolled in this session yet."
-                    : "Create and select an academic session to see class sizes.")
-                }
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={d.students.byClass.map((c) => ({
-                      name: c.className,
-                      Students: c.count,
+              <ChartCard title="Attendance trend" to="/attendance/reports">
+                {trend.length === 0 ? (
+                  <Empty>No attendance has been recorded yet.</Empty>
+                ) : (
+                  <LineChart
+                    ariaLabel="Student attendance percentage for the last school days"
+                    data={trend.map((t) => ({
+                      label: dayLabel(t.date),
+                      value: t.percent,
+                      title: `${t.percent}% present`,
+                      sub: `${t.present} present, ${t.absent} absent · ${fmtDate(t.date)}`,
                     }))}
-                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="name" tickLine={false} axisLine={false} />
-                    <YAxis
-                      allowDecimals={false}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip />
-                    <Bar
-                      dataKey="Students"
-                      fill="#0EA5E9"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Chart>
+                    min={lo}
+                    max={100}
+                    ticks={attTicks}
+                    tickFormat={(v) => `${v}%`}
+                    color={C.orange}
+                  />
+                )}
+              </ChartCard>
             )}
-
             {d.fees && (
-              <Chart
-                title="Fee payment status"
-                subtitle={`Invoices for ${monthLabel(d.month)}`}
-                empty={
-                  statusTotal === 0 &&
-                  "No invoices have been generated for this month yet."
-                }
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pie}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={55}
-                      outerRadius={85}
-                      paddingAngle={2}
-                      label={(e) => `${e.name}: ${e.value}`}
+              <ChartCard title="Fee collection" to="/fees/payments">
+                {cols.every((m) => Number(m.amount) === 0) ? (
+                  <Empty>No fee payments in the last 6 months.</Empty>
+                ) : (
+                  <ColumnChart
+                    ariaLabel="Fees collected in each of the last six months"
+                    categories={cols.map((m) => shortMonth(m.month))}
+                    titles={cols.map((m) => monthLabel(m.month))}
+                    series={[
+                      {
+                        name: "Collected",
+                        color: C.teal,
+                        values: cols.map((m) => Number(m.amount)),
+                      },
+                    ]}
+                    format={(v) => fmtMoney(v)}
+                  />
+                )}
+              </ChartCard>
+            )}
+            {d.students && (
+              <ChartCard title="Students" to="/students/all">
+                <p className="text-sm text-slate-500">Active students</p>
+                <div className="mt-1 flex items-end justify-between">
+                  <p className="text-[32px] font-normal leading-none text-ink-950">
+                    {d.students.active.toLocaleString()}
+                  </p>
+                  <Delta
+                    value={pctChange(
+                      d.students.active,
+                      d.students.active - d.students.newThisMonth,
+                    )}
+                  />
+                </div>
+                <p className="mt-1 text-right text-xs text-slate-400">
+                  {d.students.newThisMonth} joined this month
+                </p>
+                <hr className="my-5 border-line" />
+                {gTotal === 0 ? (
+                  <Empty>No students recorded yet.</Empty>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
+                      <div>
+                        <p className="flex items-center gap-2 text-sm text-ink-950">
+                          <Dot color={C.purple} />
+                          Boys
+                        </p>
+                        <p className="mt-2 text-3xl font-normal text-ink-950">
+                          {boysPct}%
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {boys} students
+                        </p>
+                      </div>
+                      <span className="mt-4 grid h-9 w-9 place-items-center rounded-full border border-line bg-white text-[11px] font-semibold text-slate-500">
+                        VS
+                      </span>
+                      <div className="text-right">
+                        <p className="flex items-center justify-end gap-2 text-sm text-ink-950">
+                          Girls
+                          <Dot color={C.magenta} />
+                        </p>
+                        <p className="mt-2 text-3xl font-normal text-ink-950">
+                          {100 - boysPct}%
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {girls} students
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      className="mt-5 flex gap-1.5"
+                      role="img"
+                      aria-label={`${boysPct}% boys and ${100 - boysPct}% girls`}
                     >
-                      {pie.map((p) => (
-                        <Cell key={p.name} fill={p.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-              </Chart>
-            )}
-
-            {d.students && (
-              <Chart
-                title="Admissions"
-                subtitle="New students per month, last 6 months"
-                empty={
-                  d.students.admissions.every((a) => a.count === 0) &&
-                  "No admissions in the last 6 months."
-                }
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={d.students.admissions.map((a) => ({
-                      month: monthLabel(a.month),
-                      Admissions: a.count,
-                    }))}
-                    margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tickLine={false} axisLine={false} />
-                    <YAxis
-                      allowDecimals={false}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <Tooltip />
-                    <Bar
-                      dataKey="Admissions"
-                      fill="#8B5CF6"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </Chart>
+                      <span
+                        className="h-3 rounded-full"
+                        style={{
+                          width: `${Math.max(boysPct, 4)}%`,
+                          background: C.purple,
+                        }}
+                      />
+                      <span
+                        className="h-3 rounded-full"
+                        style={{
+                          width: `${Math.max(100 - boysPct, 4)}%`,
+                          background: C.magenta,
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+              </ChartCard>
             )}
           </div>
 
-          <p className="mt-5 rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500">
-            Teachers, staff, today's attendance and upcoming examinations will
-            appear here when those modules are added. Figures are updated each
-            time you open or refresh this page (
+          {/* Fee status and admissions */}
+          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+            {d.fees && st && (
+              <ChartCard title="Fee payment status" to="/fees/vouchers">
+                <p className="-mt-2 mb-3 text-xs text-slate-400">
+                  Vouchers for {monthLabel(d.month)}
+                </p>
+                {stTotal === 0 ? (
+                  <Empty>
+                    No vouchers have been generated for this month yet.
+                  </Empty>
+                ) : (
+                  <ArcGauge
+                    ariaLabel="Share of this month's vouchers that are paid, part paid or unpaid"
+                    centerValue={String(stTotal)}
+                    centerLabel="vouchers"
+                    segments={[
+                      { label: "Paid", value: st.paid, color: C.teal },
+                      { label: "Part paid", value: st.partial, color: C.gold },
+                      { label: "Unpaid", value: st.open, color: C.magenta },
+                    ]}
+                  />
+                )}
+              </ChartCard>
+            )}
+            {d.enquiries && (
+              <ChartCard
+                title="Admission funnel"
+                to="/students/enquiries"
+                className="lg:col-span-2"
+              >
+                {d.enquiries.stages[0].value === 0 ? (
+                  <Empty>No admission enquiries in the last 6 months.</Empty>
+                ) : (
+                  <>
+                    <FunnelChart
+                      ariaLabel="Enquiries that were contacted, became interested and were admitted"
+                      stages={d.enquiries.stages}
+                    />
+                    <p className="mt-3 text-xs text-slate-400">
+                      {d.enquiries.rejected} enquir
+                      {d.enquiries.rejected === 1 ? "y was" : "ies were"}{" "}
+                      rejected and stay in the first step only.
+                    </p>
+                  </>
+                )}
+              </ChartCard>
+            )}
+          </div>
+
+          {/* Money and classes */}
+          <div className="mt-5 grid gap-5 lg:grid-cols-3">
+            {d.finance && (
+              <ChartCard
+                title="Income vs expenses"
+                to="/finance/income-vs-expense"
+                className="lg:col-span-2"
+              >
+                {fin.every(
+                  (m) => Number(m.income) === 0 && Number(m.expenses) === 0,
+                ) ? (
+                  <Empty>
+                    No income or expenses recorded in the last 6 months.
+                  </Empty>
+                ) : (
+                  <>
+                    <ul className="mb-3 flex gap-5 text-sm text-ink-950">
+                      <li className="flex items-center gap-2">
+                        <Dot color={C.teal} />
+                        Income
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Dot color={C.magenta} />
+                        Expenses
+                      </li>
+                    </ul>
+                    <ColumnChart
+                      ariaLabel="Income and expenses for each of the last six months"
+                      categories={fin.map((m) => shortMonth(m.month))}
+                      titles={fin.map((m) => monthLabel(m.month))}
+                      series={[
+                        {
+                          name: "Income",
+                          color: C.teal,
+                          values: fin.map((m) => Number(m.income)),
+                        },
+                        {
+                          name: "Expenses",
+                          color: C.magenta,
+                          values: fin.map((m) => Number(m.expenses)),
+                        },
+                      ]}
+                      format={(v) => fmtMoney(v)}
+                    />
+                  </>
+                )}
+              </ChartCard>
+            )}
+            {d.students && (
+              <ChartCard title="Students by class" to="/students/all">
+                {d.students.byClass.length === 0 ? (
+                  <Empty>
+                    {d.session
+                      ? "No students are enrolled in this session yet."
+                      : "Create and select an academic session to see class sizes."}
+                  </Empty>
+                ) : (
+                  <HBars
+                    rows={d.students.byClass.map((c) => ({
+                      label: c.className,
+                      value: c.count,
+                    }))}
+                  />
+                )}
+              </ChartCard>
+            )}
+          </div>
+
+          <p className="mt-5 text-xs text-slate-400">
+            Figures are updated each time you open or refresh this page (
             {new Date(d.asOf).toLocaleTimeString()}).
           </p>
         </>

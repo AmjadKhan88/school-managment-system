@@ -42,6 +42,7 @@ import {
   settingsRouter,
 } from "./modules/settings/settings.routes";
 import { backupRouter } from "./modules/backup/backup.routes";
+import { hubRouter } from "./modules/reports/hub.routes";
 
 export const apiRouter = Router();
 apiRouter.use("/health", healthRouter);
@@ -53,6 +54,7 @@ apiRouter.use("/students", authenticate, studentsRouter);
 apiRouter.use("/promotion", authenticate, promotionRouter);
 apiRouter.use("/transfers", authenticate, transfersRouter);
 apiRouter.use("/fees", authenticate, feesRouter);
+apiRouter.use("/reports/run", authenticate, hubRouter);
 apiRouter.use("/reports", authenticate, reportsRouter);
 apiRouter.use("/finance", authenticate, financeRouter);
 apiRouter.use("/dashboard", authenticate, dashboardRouter);

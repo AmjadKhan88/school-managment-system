@@ -382,7 +382,7 @@ export default function DashboardPage() {
                   icon={Briefcase}
                   label="Other staff"
                   value={String(d.staff.nonTeaching)}
-                  to="/staff/all"
+                  to="/staff/members"
                   tint={C.orange}
                 />
               )}

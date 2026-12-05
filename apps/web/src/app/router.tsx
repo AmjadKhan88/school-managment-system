@@ -127,6 +127,7 @@ import {
 import NotificationSettingsPage from "@/features/admin/NotificationSettingsPage";
 import AuditLogsPage from "@/features/admin/AuditLogsPage";
 import BackupPage from "@/features/admin/BackupPage";
+import ReportViewPage from "@/features/reports/ReportViewPage";
 
 // Routes already implemented; every other nav item falls back to ModulePage.
 const implemented = new Set([
@@ -503,6 +504,7 @@ export const router = createBrowserRouter([
           { path: "admin/audit", element: <AuditLogsPage /> },
           { path: "admin/backup", element: <BackupPage /> },
           { path: "reports/day-wise-collection", element: <DayWisePage /> },
+          { path: "reports/view/:type", element: <ReportViewPage /> },
           ...ALL_NAV_ITEMS.filter(
             (i) => !i.action && !implemented.has(i.path),
           ).map((i) => ({ path: i.path.slice(1), element: <ModulePage /> })),

@@ -128,6 +128,12 @@ import NotificationSettingsPage from "@/features/admin/NotificationSettingsPage"
 import AuditLogsPage from "@/features/admin/AuditLogsPage";
 import BackupPage from "@/features/admin/BackupPage";
 import ReportViewPage from "@/features/reports/ReportViewPage";
+import IdCardsPage from "@/features/studentservices/IdCardsPage";
+import IdCardPrintPage from "@/features/studentservices/IdCardPrintPage";
+import DocumentsPage from "@/features/studentservices/DocumentsPage";
+import CertificatesPage from "@/features/studentservices/CertificatesPage";
+import CertificatePrintPage from "@/features/studentservices/CertificatePrintPage";
+import AlumniPage from "@/features/studentservices/AlumniPage";
 
 // Routes already implemented; every other nav item falls back to ModulePage.
 const implemented = new Set([
@@ -243,6 +249,10 @@ const implemented = new Set([
   "/admin/notification-settings",
   "/admin/audit",
   "/admin/backup",
+  "/students/id-cards",
+  "/students/documents",
+  "/students/certificates",
+  "/students/alumni",
 ]);
 
 export const router = createBrowserRouter([
@@ -505,6 +515,10 @@ export const router = createBrowserRouter([
           { path: "admin/backup", element: <BackupPage /> },
           { path: "reports/day-wise-collection", element: <DayWisePage /> },
           { path: "reports/view/:type", element: <ReportViewPage /> },
+          { path: "students/id-cards", element: <IdCardsPage /> },
+          { path: "students/documents", element: <DocumentsPage /> },
+          { path: "students/certificates", element: <CertificatesPage /> },
+          { path: "students/alumni", element: <AlumniPage /> },
           ...ALL_NAV_ITEMS.filter(
             (i) => !i.action && !implemented.has(i.path),
           ).map((i) => ({ path: i.path.slice(1), element: <ModulePage /> })),
@@ -533,6 +547,8 @@ export const router = createBrowserRouter([
       },
       { path: "print/salary-slips", element: <SalarySlipPrintPage /> },
       { path: "print/timetable", element: <TimetablePrintPage /> },
+      { path: "print/id-cards", element: <IdCardPrintPage /> },
+      { path: "print/certificates/:id", element: <CertificatePrintPage /> },
     ],
   },
 ]);

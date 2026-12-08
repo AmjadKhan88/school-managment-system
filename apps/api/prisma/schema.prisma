@@ -429,6 +429,8 @@ model Student {
   transportAssignments TransportAssignment[]
   transportAttendance  TransportAttendance[]
   admission            Admission?
+  certificates         Certificate[]
+  alumni               Alumni?
 
   @@index([fullName, dateOfBirth]) // duplicate detection
   @@index([status])
@@ -2656,4 +2658,62 @@ model BackupRun {
 
   @@index([createdAt])
   @@map("backup_runs")
+}
+
+// ---------------- Student services: certificates and alumni ----------------
+
+enum CertificateType {
+  BONAFIDE
+  CHARACTER
+  SCHOOL_LEAVING
+}
+
+enum CertificateStatus {
+  ISSUED
+  REVOKED
+}
+
+// Never deleted: revoked instead. snapshot is exactly what was written on it, so a reprint never changes.
+model Certificate {
+  id            String            @id @default(cuid())
+  certificateNo String            @unique
+  type          CertificateType
+  studentId     String
+  issuedOn      DateTime          @db.Date
+  purpose       String?
+  snapshot      Json
+  status        CertificateStatus @default(ISSUED)
+  revokedAt     DateTime?
+  revokeReason  String?
+  issuedById    String?
+  createdAt     DateTime          @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([studentId])
+  @@index([type, issuedOn])
+  @@map("certificates")
+}
+
+model Alumni {
+  id             String   @id @default(cuid())
+  studentId      String   @unique
+  graduationYear Int
+  lastClass      String?
+  occupation     String?
+  organization   String?
+  city           String?
+  phone          String?
+  email          String?
+  achievements   String?
+  notes          String?
+  canContact     Boolean  @default(true)
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([graduationYear])
+  @@map("alumni")
 }

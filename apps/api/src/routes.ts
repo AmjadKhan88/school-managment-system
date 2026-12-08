@@ -43,6 +43,7 @@ import {
 } from "./modules/settings/settings.routes";
 import { backupRouter } from "./modules/backup/backup.routes";
 import { hubRouter } from "./modules/reports/hub.routes";
+import { studentServicesRouter } from "./modules/studentservices/ss.routes";
 
 export const apiRouter = Router();
 apiRouter.use("/health", healthRouter);
@@ -87,6 +88,7 @@ apiRouter.use("/roles", authenticate, rolesRouter);
 apiRouter.use("/settings", authenticate, settingsRouter);
 apiRouter.use("/audit", authenticate, auditRouter);
 apiRouter.use("/backup", authenticate, backupRouter);
+apiRouter.use("/student-services", authenticate, studentServicesRouter);
 
 // Later phases: register each new module here, e.g.
 // apiRouter.use('/students', authenticate, studentsRouter);

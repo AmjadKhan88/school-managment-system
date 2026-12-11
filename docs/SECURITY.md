@@ -62,6 +62,7 @@ Sensitive data includes student and guardian PII, staff records (CNIC, contact a
 - Calendar and lesson-plan queries are filtered by the caller's `schoolId`; sessions are validated against that school.
 - Calendar drafts (`isPublished = false`) are hidden from users without `calendar:EDIT`.
 - Lesson plans can only be edited while `DRAFT` or `RETURNED`; submitted and approved plans are immutable until returned.
+- The seeded demo administrator is flagged `isDemo`. The central authentication middleware rejects every authenticated `POST`, `PUT`, `PATCH`, and `DELETE` request from that account, regardless of its role grants. Its demo role is also kept VIEW-only by the seed. Do not point a public demo account at real school data.
 - All new module mutations write audit records.
 
 **Important limitation:** tenant scoping is implemented on identity, academic sessions, settings, audit, calendar events, and lesson plans. Classes, sections, subjects, students, fees, finance, staff, library, transport, inventory, and several other domain tables do **not** carry `schoolId`. The schema therefore supports **one school per deployment**, despite the presence of a `School` table. Do not offer one deployment as a shared multi-tenant service without a schema and query refactor.

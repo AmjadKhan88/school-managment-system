@@ -99,6 +99,8 @@ REFRESH_TOKEN_TTL_DAYS=7
 SEED_SCHOOL_NAME="Your School"
 SEED_ADMIN_EMAIL=admin@yourschool.com
 SEED_ADMIN_PASSWORD=<temporary strong password>
+SEED_DEMO_EMAIL=dummy@gmail.com
+SEED_DEMO_PASSWORD=<demo password>
 ```
 
 | Variable | Required | Purpose |

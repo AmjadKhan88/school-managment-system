@@ -51,6 +51,9 @@ export type PermissionModule = (typeof PERMISSION_MODULES)[number];
 
 const ALL = [...PERMISSION_ACTIONS] as PermissionActionKey[];
 const READ = ["VIEW", "EXPORT", "PRINT"] as PermissionActionKey[];
+const VIEW_ONLY = Object.fromEntries(
+  PERMISSION_MODULES.map((module) => [module, ["VIEW"]]),
+) as Record<PermissionModule, PermissionActionKey[]>;
 
 export const DEFAULT_ROLES: {
   name: string;
@@ -216,6 +219,12 @@ export const DEFAULT_ROLES: {
       attendance: ALL,
       reports: READ,
     },
+  },
+  {
+    name: "Demo Administrator",
+    slug: "demo",
+    description: "Read-only demonstration access",
+    grants: VIEW_ONLY,
   },
   {
     name: "Parent",

@@ -17,6 +17,11 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <GlobalSearch />
       </div>
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
+        {user?.isDemo && (
+          <span className="hidden rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 sm:inline">
+            Demo · read only
+          </span>
+        )}
         <label className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink-900">
           <CalendarDays size={16} className="text-brand-600" />
           <span className="sr-only">Academic session</span>
@@ -34,7 +39,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           {menu && (
             <div role="menu" className="absolute right-0 mt-2 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lift">
               <div className="px-3 py-2"><p className="truncate text-sm font-semibold">{user?.fullName}</p><p className="truncate text-xs text-slate-500">{user?.email}</p></div>
-              <Link to="/account/password" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><UserRound size={16} />Change password</Link>
+              {!user?.isDemo && (
+                <Link to="/account/password" onClick={() => setMenu(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-slate-50"><UserRound size={16} />Change password</Link>
+              )}
               <button onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50"><LogOut size={16} />Sign out</button>
             </div>
           )}

@@ -26,6 +26,8 @@ npm run dev          # web: http://localhost:5173   api: http://localhost:5000/a
 
 Sign in with `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `apps/api/.env`, then change the password.
 
+The seed also creates a read-only demo administrator: `dummy@gmail.com` / `dummy@890`. It can open every module but the API rejects all create, update, delete, approve, and other write requests for this account. Override the credentials with `SEED_DEMO_EMAIL` and `SEED_DEMO_PASSWORD` before seeding.
+
 ## Scripts
 | Command | Purpose |
 |---|---|

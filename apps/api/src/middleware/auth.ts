@@ -3,11 +3,12 @@ import { prisma } from "../config/prisma";
 import { ApiError } from "../utils/ApiError";
 import { verifyAccessToken } from "../utils/tokens";
 import { PermissionActionKey, PermissionModule } from "../config/permissions";
+import { enforceDemoReadOnly } from "./demo";
 
 /** Verifies the bearer token, then loads the user with roles and permissions. */
 export const authenticate = async (
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction,
 ) => {
   try {
@@ -48,10 +49,11 @@ export const authenticate = async (
       branchId: user.branchId,
       email: user.email,
       fullName: user.fullName,
+      isDemo: user.isDemo,
       roles: user.userRoles.map((ur) => ur.role.slug),
       permissions,
     };
-    next();
+    return enforceDemoReadOnly(req, res, next);
   } catch (e) {
     next(e);
   }

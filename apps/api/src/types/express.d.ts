@@ -6,6 +6,7 @@ declare global {
       branchId: string | null;
       email: string;
       fullName: string;
+      isDemo: boolean;
       roles: string[];
       permissions: Set<string>; // "module:ACTION"
     }

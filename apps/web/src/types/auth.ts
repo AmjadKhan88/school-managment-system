@@ -23,5 +23,6 @@ export interface AuthUser {
   permissions: string[]; // "module:ACTION"
   activeSession: SessionInfo | null;
   sessions: SessionInfo[];
+  isDemo: boolean;
   mustChangePassword: boolean;
 }

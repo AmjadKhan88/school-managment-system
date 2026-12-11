@@ -96,6 +96,7 @@ async function main() {
   // 3. Default roles + grants
   // Existing roles keep the permissions edited in the app. Only new roles get the defaults,
   // and the two admin roles always get every permission. Set SEED_RESET_ROLES=true to force the defaults.
+  // The demo role is always kept VIEW-only, even if someone edits it in the app.
   const resetRoles = process.env.SEED_RESET_ROLES === "true";
   for (const r of DEFAULT_ROLES) {
     const existing = await prisma.role.findUnique({
@@ -113,7 +114,9 @@ async function main() {
         isSystem: true,
       },
     });
-    if (existing && r.grants !== "*" && !resetRoles) continue;
+    const keepReadOnlyDemo = r.slug === "demo";
+    if (existing && r.grants !== "*" && !resetRoles && !keepReadOnlyDemo)
+      continue;
     const wanted =
       r.grants === "*"
         ? allPerms
@@ -146,7 +149,37 @@ async function main() {
     update: {},
     create: { userId: admin.id, roleId: superRole.id },
   });
+
+  // 5. Read-only demo account. Every authenticated write is rejected by middleware.
+  const demoRole = await prisma.role.findUniqueOrThrow({
+    where: { schoolId_slug: { schoolId: school.id, slug: "demo" } },
+  });
+  const demoPasswordHash = await bcrypt.hash(env.SEED_DEMO_PASSWORD, 12);
+  const demo = await prisma.user.upsert({
+    where: { email: env.SEED_DEMO_EMAIL },
+    update: {
+      fullName: "Demo Administrator",
+      passwordHash: demoPasswordHash,
+      isActive: true,
+      isDemo: true,
+      mustChangePassword: false,
+    },
+    create: {
+      schoolId: school.id,
+      email: env.SEED_DEMO_EMAIL,
+      fullName: "Demo Administrator",
+      passwordHash: demoPasswordHash,
+      isDemo: true,
+    },
+  });
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: demo.id, roleId: demoRole.id } },
+    update: {},
+    create: { userId: demo.id, roleId: demoRole.id },
+  });
+
   console.log(`Seed complete. Sign in with ${env.SEED_ADMIN_EMAIL}`);
+  console.log(`Read-only demo ready: ${env.SEED_DEMO_EMAIL}`);
 }
 
 async function seedGradingScale() {

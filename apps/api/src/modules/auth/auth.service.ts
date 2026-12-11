@@ -81,6 +81,7 @@ export async function getProfile(userId: string) {
     permissions: [...permissions],
     activeSession,
     sessions,
+    isDemo: user.isDemo,
     mustChangePassword: user.mustChangePassword,
     settings: await loadSettings(user.schoolId),
   };

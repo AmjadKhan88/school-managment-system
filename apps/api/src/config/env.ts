@@ -19,6 +19,8 @@ const schema = z.object({
   SEED_SCHOOL_NAME: z.string().default("My School"),
   SEED_ADMIN_EMAIL: z.string().email().default("admin@school.com"),
   SEED_ADMIN_PASSWORD: z.string().min(8).default("Admin.890"),
+  SEED_DEMO_EMAIL: z.string().email().default("dummy@gmail.com"),
+  SEED_DEMO_PASSWORD: z.string().min(8).default("dummy@890"),
   // Messaging (all optional: a channel without credentials is simply "not configured")
   WHATSAPP_TOKEN: z.string().optional(),
   WHATSAPP_PHONE_NUMBER_ID: z.string().optional(),

@@ -63,6 +63,7 @@ model User {
   phone              String?
   passwordHash       String
   isActive           Boolean   @default(true)
+  isDemo             Boolean   @default(false)
   mustChangePassword Boolean   @default(false)
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())

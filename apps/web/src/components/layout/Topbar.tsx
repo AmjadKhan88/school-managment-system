@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLogout } from '@/hooks/useLogout';
 import { useAuth } from '@/store/auth';
+import { GlobalSearch } from './GlobalSearch';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const { user, sessionId, setSession } = useAuth();
@@ -12,6 +13,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/85 px-4 backdrop-blur sm:px-6">
       <button onClick={onMenu} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu"><Menu size={20} /></button>
+      <div className="min-w-0 flex-1 md:max-w-md">
+        <GlobalSearch />
+      </div>
       <div className="ml-auto flex items-center gap-2 sm:gap-3">
         <label className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink-900">
           <CalendarDays size={16} className="text-brand-600" />

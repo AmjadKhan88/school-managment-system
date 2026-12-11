@@ -74,6 +74,9 @@ import TimetablePrintPage from "@/features/timetable/TimetablePrintPage";
 import HomeworkPage from "@/features/homework/HomeworkPage";
 import HomeworkDetailPage from "@/features/homework/HomeworkDetailPage";
 import PortalHomeworkPage from "@/features/homework/PortalHomeworkPage";
+import AcademicCalendarPage from "@/features/calendar/AcademicCalendarPage";
+import LessonPlansPage from "@/features/lessonplans/LessonPlansPage";
+import LessonPlanDetailPage from "@/features/lessonplans/LessonPlanDetailPage";
 import BooksPage from "@/features/library/BooksPage";
 import LibraryCategoriesPage from "@/features/library/CategoriesPage";
 import InventoryPage from "@/features/library/InventoryPage";
@@ -204,6 +207,8 @@ const implemented = new Set([
   "/staff/payroll-reports",
   "/academics/timetable",
   "/academics/homework",
+  "/academics/lesson-plans",
+  "/academics/calendar",
   "/library/books",
   "/library/categories",
   "/library/inventory",
@@ -394,6 +399,12 @@ export const router = createBrowserRouter([
           { path: "academics/timetable", element: <TimetablePage /> },
           { path: "academics/homework", element: <HomeworkPage /> },
           { path: "academics/homework/:id", element: <HomeworkDetailPage /> },
+          { path: "academics/lesson-plans", element: <LessonPlansPage /> },
+          {
+            path: "academics/lesson-plans/:id",
+            element: <LessonPlanDetailPage />,
+          },
+          { path: "academics/calendar", element: <AcademicCalendarPage /> },
           { path: "library/books", element: <BooksPage /> },
           { path: "library/categories", element: <LibraryCategoriesPage /> },
           { path: "library/inventory", element: <InventoryPage /> },

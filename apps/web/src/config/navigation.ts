@@ -86,7 +86,7 @@ export const NAVIGATION: NavSection[] = [
     ["Report Cards", "report-cards", "ScrollText", "results"],
     ["Grading System", "grading", "Gauge"],
     ["Homework and Assignments", "homework", "NotebookPen", "homework"],
-    ["Lesson Planning", "lesson-plans", "ListChecks"],
+    ["Lesson Planning", "lesson-plans", "ListChecks", "lesson_plans"],
     ["Academic Calendar", "calendar", "CalendarDays", "calendar"],
   ]),
 
